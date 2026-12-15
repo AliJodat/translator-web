@@ -718,7 +718,12 @@ src.addEventListener('input', () => {
   timer = setTimeout(() => translate(true), 700);
 });
 
-src.addEventListener('keydown', e => { 
+src.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    translate(true);
+  }
+});
 
 
 // ---- تغییر حالت زبان‌ها ----

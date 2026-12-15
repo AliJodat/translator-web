@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: system-ui, sans-serif; width: 280px; padding: 14px; margin: 0; background: #0f172a; color: #f8fafc; }
+    h3 { margin: 0 0 10px; font-size: 14px; color: #38bdf8; }
+    label { font-size: 12px; color: #94a3b8; display: block; margin-bottom: 5px; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 12px; margin-bottom: 10px; }
+    button { width: 100%; padding: 8px; background: #0284c7; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    button:hover { background: #0369a1; }
+    #msg { font-size: 11px; color: #4ade80; text-align: center; margin-top: 6px; display: none; }
+  </style>
+</head>
+<body>
+  <h3>تنظیمات سرور مترجم</h3>
+  <label for="url">آدرس سرور شما:</label>
+  <input type="text" id="url" placeholder="http://192.168.1.50">
+  <button id="save">ذخیره آدرس</button>
+  <div id="msg">با موفقیت ذخیره شد! ✓</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
