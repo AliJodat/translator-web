@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مترجم هوشمند فارسی ⇄ انگلیسی</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>🌐</text></svg>">
+<style>
+:root{
+  --bg:#f3f5fb; --card:#ffffff; --text:#1c2333; --muted:#6b7488; --line:#e2e6f0;
+  --accent:#4f6df5; --accent-2:#7a5af8; --accent-soft:#eaeefe; --out:#f7f9ff;
+  --ok:#1a9d5c; --warn:#c77a00; --err:#d6334a; --shadow:0 8px 30px rgba(40,55,110,.08);
+}
+:root[data-theme="dark"]{
+  --bg:#0f1320; --card:#171c2d; --text:#e8ebf5; --muted:#8e97b0; --line:#262d45;
+  --accent:#7189ff; --accent-2:#9a82ff; --accent-soft:#222a4a; --out:#131829;
+  --ok:#3ecf8e; --warn:#f0b341; --err:#ff6b81; --shadow:0 8px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.7 Tahoma,"Segoe UI",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:var(--shadow)}
+header h1{font-size:19px;margin:0;flex:1}
+header h1 small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.icon-btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;width:40px;height:40px;
+  cursor:pointer;font-size:17px;transition:.15s}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;color:var(--muted);padding:8px 16px;border-radius:9px;cursor:pointer;font:inherit;transition:.15s}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
+#swap{width:42px;height:42px;font-size:19px}
+.live{margin-inline-start:auto;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;cursor:pointer;user-select:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:280px;overflow:hidden}
+.card.out{background:var(--out)}
+.card .label{padding:10px 16px 0;font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+textarea,#out{flex:1;width:100%;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:17px;line-height:1.9;padding:10px 16px;resize:none;min-height:190px}
+#out{white-space:pre-wrap;word-break:break-word;overflow:auto}
+#out.empty{color:var(--muted)}
+.foot{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);min-height:50px;flex-wrap:wrap}
+.foot .sp{flex:1}
+.ghost{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:9px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px;transition:.15s}
+.ghost:hover{border-color:var(--accent);color:var(--accent)}
+.count{font-size:12px;color:var(--muted)}
+.alts{padding:0 16px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.alts:empty{display:none}
+.alts span.t{font-size:12px;color:var(--muted);margin-inline-end:4px}
+.chip{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 12px;font-size:14px}
+.actions{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+.primary{border:0;border-radius:12px;padding:11px 22px;font:inherit;font-weight:700;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 18px rgba(79,109,245,.3);transition:.15s}
+.primary:hover{transform:translateY(-1px)}
+#status{font-size:13px;color:var(--muted)}
+#status.ok{color:var(--ok)} #status.warn{color:var(--warn)} #status.err{color:var(--err)}
+.stats{margin-top:22px;text-align:center;font-size:12px;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);padding:0;width:min(520px,92vw);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(10,14,30,.55)}
+.dlg{padding:20px}
+.dlg h2{margin:0 0 4px;font-size:17px}
+.dlg p{margin:0 0 12px;color:var(--muted);font-size:13px}
+.dlg input[type=text],.dlg input[type=password]{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+.row{display:flex;gap:8px;margin:8px 0}
+.terms{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow:auto;margin:10px 0;direction:ltr}
+.terms .chip{display:inline-flex;gap:6px;align-items:center;font-size:13px}
+.terms .chip b{cursor:pointer;opacity:.6}.terms .chip b:hover{opacity:1}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.msg{font-size:13px;min-height:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🌐</div>
+    <h1>مترجم هوشمند<small>فارسی ⇄ انگلیسی با حافظه‌ی یادگیرنده و حفظ اصطلاحات تخصصی</small></h1>
+    <button class="icon-btn" id="theme" title="تغییر تم">🌓</button>
+    <button class="icon-btn" id="settings" title="تنظیمات">⚙️</button>
+  </header>
+
+  <div class="bar">
+    <div class="seg" id="modes">
+      <button data-m="auto" aria-pressed="true">تشخیص خودکار</button>
+      <button data-m="en-fa" aria-pressed="false">English → فارسی</button>
+      <button data-m="fa-en" aria-pressed="false">فارسی → English</button>
+    </div>
+    <button class="icon-btn" id="swap" title="جابه‌جایی زبان‌ها">⇄</button>
+    <label class="live"><input type="checkbox" id="live" checked> ترجمه‌ی زنده هنگام تایپ</label>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="label"><span>متن اصلی</span><span class="count"><span id="cnt">0</span> / 5000</span></div>
+      <textarea id="src" dir="auto" maxlength="5000" placeholder="متن خود را اینجا بنویسید یا بچسبانید…" autofocus></textarea>
+      <div class="foot">
+        <button class="ghost" id="clear">پاک کردن</button>
+      </div>
+    </section>
+    <section class="card out">
+      <div class="label"><span>ترجمه</span></div>
+      <div id="out" class="empty">ترجمه اینجا نمایش داده می‌شود</div>
+      <div class="alts" id="alts"></div>
+      <div class="foot">
+        <button class="ghost" id="copy">کپی</button>
+        <button class="ghost" id="fix" title="نیاز به توکن ادمین">اصلاح ترجمه</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="commit">ترجمه و ذخیره در حافظه (Ctrl+Enter)</button>
+    <span id="status"></span>
+  </div>
+  <div class="stats" id="stats"></div>
+</div>
+
+<dialog id="dlg"><div class="dlg">
+  <h2>تنظیمات</h2>
+  <p>ورود با توکن ادمین برای ویرایش عبارات تخصصی و اصلاح ترجمه‌ها لازم است.</p>
+  <div class="row"><input type="password" id="tok" placeholder="توکن ادمین" autocomplete="off">
+    <button class="ghost" id="login">ورود</button></div>
+  <div class="msg" id="authmsg"></div>
+  <hr>
+  <h2 style="font-size:15px">عبارات تخصصی (ترجمه نمی‌شوند)</h2>
+  <div class="terms" id="terms"></div>
+  <div class="row"><input type="text" id="newterm" placeholder="مثلاً: kubernetes" dir="ltr">
+    <button class="ghost" id="addterm">افزودن</button></div>
+  <div class="msg" id="termmsg"></div>
+  <div class="row" style="justify-content:flex-end"><button class="ghost" id="close">بستن</button></div>
+</div></dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const src = $('#src'), out = $('#out'), alts = $('#alts'), statusEl = $('#status');
+let mode = 'auto', rid = 0, timer = null, token = '';
+try { token = localStorage.getItem('tok') || ''; } catch (e) {}
+
+// ---- تم ----
+function setTheme(t){ document.documentElement.dataset.theme = t; try{localStorage.setItem('theme',t)}catch(e){} }
+let saved = null; try { saved = localStorage.getItem('theme'); } catch (e) {}
+setTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+// ---- API ----
+async function api(path, body, admin){
+  const h = {'Content-Type':'application/json'};
+  if (admin) h['X-Admin-Token'] = token;
+  const r = await fetch(path, {method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || ('خطا ' + r.status)), {status: r.status});
+  return j;
+}
+function setStatus(msg, cls){ statusEl.textContent = msg; statusEl.className = cls || ''; }
+
+// ---- ترجمه ----
+async function translate(commit){
+  const text = src.value.trim(), my = ++rid;
+  if (!text){ out.textContent = 'ترجمه اینجا نمایش داده می‌شود'; out.className = 'empty'; alts.innerHTML = ''; setStatus(''); return; }
+  setStatus('در حال ترجمه…');
+  try {
+    const j = await api('/api/translate', {text, mode, commit});
+    if (my !== rid) return;
+    out.className = ''; out.textContent = j.result; out.dir = j.tl === 'fa' ? 'rtl' : 'ltr';
+    alts.innerHTML = '';
+    if (j.alt && j.alt.length){
+      const t = document.createElement('span'); t.className = 't'; t.textContent = 'معانی دیگر:'; alts.appendChild(t);
+      j.alt.forEach(a => { const c = document.createElement('span'); c.className = 'chip'; c.textContent = a; alts.appendChild(c); });
+    }
+    const s = j.stats || {};
+    if (s.offline) setStatus('ارتباط با سرویس ترجمه برقرار نشد؛ بخش‌های نامعلوم کلمه‌به‌کلمه ترجمه شدند', 'warn');
+    else if (commit) setStatus(`ذخیره شد ✔  (از حافظه: ${s.cached}، جدید: ${s.new})`, 'ok');
+    else setStatus(`پیش‌نمایش زنده — برای ذخیره و یادگیری دکمه‌ی ترجمه را بزنید`);
+    if (commit) loadStats();
+  } catch (e) { if (my === rid) setStatus(e.message, 'err'); }
+}
+src.addEventListener('input', () => {
+  $('#cnt').textContent = src.value.length;
+  if (!$('#live').checked) return;
+  clearTimeout(timer); timer = setTimeout(() => translate(false), 600);
+});
+src.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter'){ e.preventDefault(); translate(true); } });
+$('#commit').onclick = () => translate(true);
+
+// ---- زبان‌ها ----
+function setMode(m){ mode = m; document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); }
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { setMode(b.dataset.m); translate(false); });
+$('#swap').onclick = () => {
+  const o = out.classList.contains('empty') ? '' : out.textContent.trim();
+  if (!o) return;
+  if (mode === 'en-fa') setMode('fa-en'); else if (mode === 'fa-en') setMode('en-fa');
+  src.value = o; $('#cnt').textContent = o.length; translate(true);
+};
+
+// ---- کپی / پاک کردن / اصلاح ----
+$('#copy').onclick = async () => {
+  const t = out.classList.contains('empty') ? '' : out.textContent;
+  if (!t) return;
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const r = document.createRange(); r.selectNodeContents(out); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); s.removeAllRanges(); }
+  setStatus('کپی شد ✔', 'ok');
+};
+$('#clear').onclick = () => { src.value = ''; $('#cnt').textContent = 0; translate(false); src.focus(); };
+$('#fix').onclick = async () => {
+  if (!token){ $('#settings').click(); return; }
+  const sel = src.value.substring(src.selectionStart, src.selectionEnd).trim();
+  const source = sel || src.value.trim();
+  if (!source) return;
+  const cur = (!sel && !out.classList.contains('empty')) ? out.textContent : '';
+  const n = prompt(`ترجمه‌ی درست «${source.slice(0, 60)}» چیست؟`, cur);
+  if (!n) return;
+  try { await api('/api/fix', {source, translation: n, mode}, true); setStatus('اصلاح ذخیره شد ✔', 'ok'); translate(false); loadStats(); }
+  catch (e) { setStatus(e.status === 403 ? 'توکن ادمین نامعتبر است' : e.message, 'err'); }
+};
+
+// ---- آمار ----
+async function loadStats(){
+  try { const s = await api('/api/stats');
+    $('#stats').textContent = `حافظه‌ی یادگرفته‌شده: ${s.sentences} جمله • ${s.words} کلمه • ${s.terms} عبارت تخصصی`; } catch (e) {}
+}
+
+// ---- تنظیمات ----
+const dlg = $('#dlg');
+async function loadTerms(){
+  try {
+    const j = await api('/api/terms'); const box = $('#terms'); box.innerHTML = '';
+    j.terms.forEach(t => {
+      const c = document.createElement('span'); c.className = 'chip'; c.textContent = t + ' ';
+      const x = document.createElement('b'); x.textContent = '×'; x.onclick = () => editTerms({remove:[t]});
+      c.appendChild(x); box.appendChild(c);
+    });
+  } catch (e) {}
+}
+async function editTerms(body){
+  try { await api('/api/terms', body, true); $('#termmsg').textContent = ''; loadTerms(); loadStats(); }
+  catch (e) { $('#termmsg').textContent = e.status === 403 ? 'برای ویرایش، اول با توکن ادمین وارد شوید' : e.message; }
+}
+$('#settings').onclick = () => { $('#tok').value = token; $('#authmsg').textContent = ''; loadTerms(); dlg.showModal(); };
+$('#close').onclick = () => dlg.close();
+$('#login').onclick = async () => {
+  token = $('#tok').value.trim();
+  try { await api('/api/auth', {}, true); try{localStorage.setItem('tok', token)}catch(e){}
+    $('#authmsg').style.color = 'var(--ok)'; $('#authmsg').textContent = 'ورود موفق ✔'; }
+  catch (e) { token = ''; $('#authmsg').style.color = 'var(--err)'; $('#authmsg').textContent = 'توکن نامعتبر است'; }
+};
+$('#addterm').onclick = () => { const v = $('#newterm').value.trim(); if (v){ editTerms({add:[v]}); $('#newterm').value = ''; } };
+$('#newterm').addEventListener('keydown', e => { if (e.key === 'Enter') $('#addterm').click(); });
+
+loadStats();
+</script>
+</body>
+</html>

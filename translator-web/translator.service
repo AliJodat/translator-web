@@ -1,0 +1,25 @@
+[Unit]
+Description=Smart Translator (FA/EN) backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=translator
+Group=translator
+EnvironmentFile=/etc/translator.env
+Environment=HOST=127.0.0.1 PORT=8765 DATA_DIR=/var/lib/translator
+ExecStart=/usr/bin/python3 /opt/translator/app.py
+Restart=always
+RestartSec=3
+# سخت‌سازی
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/translator
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
