@@ -604,10 +604,6 @@ hr {
   </div>
 
   <div class="actions">
-    <button class="primary-btn" id="commit">
-      <svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
-      ترجمه و ثبت در حافظه دائمی (Ctrl + Enter)
-    </button>
     <div class="status-wrapper">
       <span id="status"></span>
     </div>
@@ -719,24 +715,18 @@ src.addEventListener('input', () => {
   $('#cnt').textContent = src.value.length;
   if (!$('#live').checked) return;
   clearTimeout(timer); 
-  timer = setTimeout(() => translate(false), 500);
+  timer = setTimeout(() => translate(true), 700);
 });
 
 src.addEventListener('keydown', e => { 
-  if (e.ctrlKey && e.key === 'Enter'){ 
-    e.preventDefault(); 
-    translate(true); 
-  } 
-});
 
-$('#commit').onclick = () => translate(true);
 
 // ---- تغییر حالت زبان‌ها ----
 function setMode(m){ 
   mode = m; 
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); 
 }
-document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { setMode(b.dataset.m); translate(false); });
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { setMode(b.dataset.m); translate(true); });
 $('#swap').onclick = () => {
   const o = out.classList.contains('empty') ? '' : out.textContent.trim();
   if (!o) return;
@@ -771,7 +761,7 @@ $('#copy').onclick = async () => {
 $('#clear').onclick = () => { 
   src.value = ''; 
   $('#cnt').textContent = 0; 
-  translate(false); 
+  translate(true); 
   src.focus(); 
 };
 
@@ -786,7 +776,7 @@ $('#fix').onclick = async () => {
   try { 
     await api('/api/fix', {source, translation: n, mode}, true); 
     setStatus('اصلاح در دیتابیس عصبی ثبت شد ✔', 'ok'); 
-    translate(false); 
+    translate(true); 
     loadStats(); 
   } catch (e) { 
     setStatus(e.status === 403 ? 'اعتبار توکن ادمین منقضی یا نامعتبر است' : e.message, 'err'); 

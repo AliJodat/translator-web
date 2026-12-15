@@ -408,7 +408,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"result": "", "alt": [], "stats": {}})
         if len(text) > MAX_CHARS or text.count("\n") > MAX_LINES:
             return self.send_json(413, {"error": f"متن بیش از حد طولانی است (حداکثر {MAX_CHARS} کاراکتر)"})
-        commit = bool(d.get("commit"))
+        commit = True
         if not allow(self.ip(), "c" if commit else "p", 30 if commit else 120):
             return self.send_json(429, {"error": "تعداد درخواست‌ها زیاد است؛ کمی صبر کنید"})
         mode = d.get("mode", "auto")
