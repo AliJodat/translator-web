@@ -6,7 +6,7 @@ DOMAIN="${1:-_}"
 cd "$(dirname "$0")"
 
 apt-get update
-apt-get install -y nginx python3
+apt-get install -y nginx python3 sqlite3
 
 id translator &>/dev/null || useradd --system --home-dir /opt/translator --shell /usr/sbin/nologin translator
 install -d -m 755 /opt/translator /opt/translator/static
