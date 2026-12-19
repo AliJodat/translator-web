@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # نصب روی Debian 13 — اجرا با root:  sudo ./install.sh [domain]
+# HTTPS خودکار (نیاز به دامنه‌ای که به این سرور اشاره می‌کند و پورت ۸۰/۴۴۳ باز):
+#   sudo ENABLE_HTTPS=1 CERT_EMAIL=you@example.com ./install.sh translate.example.com
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "با root اجرا کنید (sudo ./install.sh)"; exit 1; }
 DOMAIN="${1:-_}"
+if [ "${ENABLE_HTTPS:-0}" = "1" ]; then
+  [ "$DOMAIN" != "_" ] || { echo "برای HTTPS باید دامنه بدهید"; exit 1; }
+  [ -n "${CERT_EMAIL:-}" ] || { echo "برای HTTPS مقدار CERT_EMAIL لازم است"; exit 1; }
+fi
 cd "$(dirname "$0")"
 
 apt-get update
@@ -29,7 +35,11 @@ fi
 install -m 644 translator.service /etc/systemd/system/translator.service
 sed "s/__DOMAIN__/${DOMAIN}/" nginx-translator.conf > /etc/nginx/sites-available/translator
 ln -sf /etc/nginx/sites-available/translator /etc/nginx/sites-enabled/translator
-rm -f /etc/nginx/sites-enabled/default
+# سایت پیش‌فرض فقط وقتی حذف می‌شود که بدون دامنه (catch-all) نصب می‌کنیم؛ با دامنه‌ی مشخص نیازی نیست
+# و سایت‌های دیگری که روی همین سرور هستند دست‌نخورده می‌مانند.
+if [ "$DOMAIN" = "_" ]; then
+  rm -f /etc/nginx/sites-enabled/default
+fi
 
 systemctl daemon-reload
 systemctl enable --now translator
@@ -37,7 +47,13 @@ nginx -t
 systemctl enable nginx
 systemctl reload nginx || systemctl restart nginx
 
+if [ "${ENABLE_HTTPS:-0}" = "1" ]; then
+  apt-get install -y certbot python3-certbot-nginx
+  certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$CERT_EMAIL" --redirect
+fi
+
 echo
-echo "✔ نصب شد: http://${DOMAIN/_/IP-سرور}/"
+SCHEME=http; [ "${ENABLE_HTTPS:-0}" = "1" ] && SCHEME=https
+echo "✔ نصب شد: ${SCHEME}://${DOMAIN/_/IP-سرور}/"
 echo "توکن ادمین (برای ویرایش عبارات تخصصی و اصلاح ترجمه):"
 grep ADMIN_TOKEN /etc/translator.env
