@@ -35,7 +35,7 @@ sudo nginx -t && sudo systemctl reload nginx
 ## مدیریت
 - وضعیت/لاگ: `systemctl status translator` ، `journalctl -u translator -f`
 - داده‌ها (حافظه‌ی یادگیری، SQLite): `/var/lib/translator/translator.db` — برای پشتیبان‌گیری همین فایل رو کپی کنید.
-- بروزرسانی: فایل‌های جدید رو کپی کنید و `sudo ./install.sh` رو دوباره بزنید (داده‌ها حفظ می‌شن).
+- بروزرسانی: فایل‌های جدید رو کپی کنید و `sudo ./install.sh` رو دوباره بزنید (داده‌ها و تنظیمات `/etc/translator.env` حفظ می‌شن و سرویس ری‌استارت می‌شه).
 - سقف حافظه: برای جلوگیری از رشد بی‌حد دیتابیس، هر جدول (کلمات / جمله‌ها) حداکثر `MAX_ROWS` ردیف (پیش‌فرض ۲۰۰٬۰۰۰) می‌گیره. بعد از پر شدن، ترجمه کار می‌کنه ولی چیز جدیدی ذخیره نمی‌شه (اصلاح دستی ادمین مستثناست). با `MAX_ROWS=...` توی `/etc/translator.env` تغییرش بدید.
 - عوض کردن توکن: `/etc/translator.env` رو ویرایش و `systemctl restart translator` بزنید.
 - حذف: `systemctl disable --now translator; rm -rf /opt/translator /var/lib/translator /etc/translator.env /etc/systemd/system/translator.service /etc/nginx/sites-*/translator`
@@ -49,6 +49,10 @@ curl -s http://127.0.0.1:8765/api/selftest
 ```bash
 ENGINES=libretranslate,mymemory     # یا فقط: ENGINES=mymemory
 systemctl restart translator
+```
+یا همون موقع نصب (اگه همیشه با `install.sh` بالا میارید، این راحت‌تره؛ ری‌استارت خودکار انجام می‌شه):
+```bash
+sudo ENGINES=mymemory MYMEMORY_EMAIL=you@example.com ./install.sh
 ```
 - **mymemory**: بدون نصب چیزی کار می‌کنه، ولی سهمیه‌ی رایگان روزانه کمه (با `MYMEMORY_EMAIL=ایمیل‌شما` بیشتر می‌شه) و کیفیتش از گوگل پایین‌تره.
 - **libretranslate** (روی همین سرور با Docker، آفلاین و بدون سهمیه):

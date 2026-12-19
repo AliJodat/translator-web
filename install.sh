@@ -2,12 +2,21 @@
 # نصب روی Debian 13 — اجرا با root:  sudo ./install.sh [domain]
 # HTTPS خودکار (نیاز به دامنه‌ای که به این سرور اشاره می‌کند و پورت ۸۰/۴۴۳ باز):
 #   sudo ENABLE_HTTPS=1 CERT_EMAIL=you@example.com ./install.sh translate.example.com
+# انتخاب موتور ترجمه موقع نصب (اگه گوگل IP سرور رو بلاک کرده؛ در /etc/translator.env ذخیره می‌شه):
+#   sudo ENGINES=mymemory MYMEMORY_EMAIL=you@example.com ./install.sh
+#   (ENGINES: لیست جداشده با ویرگول از google, mymemory, libretranslate به ترتیب اولویت)
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "با root اجرا کنید (sudo ./install.sh)"; exit 1; }
 DOMAIN="${1:-_}"
 if [ "${ENABLE_HTTPS:-0}" = "1" ]; then
   [ "$DOMAIN" != "_" ] || { echo "برای HTTPS باید دامنه بدهید"; exit 1; }
   [ -n "${CERT_EMAIL:-}" ] || { echo "برای HTTPS مقدار CERT_EMAIL لازم است"; exit 1; }
+fi
+if [ -n "${ENGINES:-}" ] && ! [[ "$ENGINES" =~ ^(google|mymemory|libretranslate)(,(google|mymemory|libretranslate))*$ ]]; then
+  echo "ENGINES نامعتبر است؛ فقط google, mymemory, libretranslate (با ویرگول، بدون فاصله)"; exit 1
+fi
+if [ -n "${MYMEMORY_EMAIL:-}" ] && ! [[ "$MYMEMORY_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]]; then
+  echo "MYMEMORY_EMAIL نامعتبر است"; exit 1
 fi
 cd "$(dirname "$0")"
 
@@ -32,6 +41,19 @@ if [ ! -f /etc/translator.env ]; then
   chmod 600 /etc/translator.env
 fi
 
+# مقدار KEY را در /etc/translator.env جایگزین (یا اضافه) می‌کند؛ مجوز فایل (600) حفظ می‌شود
+set_env() {
+  local k="$1" v="$2" tmp
+  tmp="$(mktemp)"
+  grep -v "^${k}=" /etc/translator.env > "$tmp" || true
+  echo "${k}=${v}" >> "$tmp"
+  cat "$tmp" > /etc/translator.env
+  rm -f "$tmp"
+}
+# فقط اگه موقع نصب داده شده باشن عوض می‌شن؛ وگرنه مقدار قبلی فایل دست‌نخورده می‌مونه
+[ -z "${ENGINES:-}" ] || set_env ENGINES "$ENGINES"
+[ -z "${MYMEMORY_EMAIL:-}" ] || set_env MYMEMORY_EMAIL "$MYMEMORY_EMAIL"
+
 install -m 644 translator.service /etc/systemd/system/translator.service
 sed "s/__DOMAIN__/${DOMAIN}/" nginx-translator.conf > /etc/nginx/sites-available/translator
 ln -sf /etc/nginx/sites-available/translator /etc/nginx/sites-enabled/translator
@@ -42,7 +64,8 @@ if [ "$DOMAIN" = "_" ]; then
 fi
 
 systemctl daemon-reload
-systemctl enable --now translator
+systemctl enable translator
+systemctl restart translator   # با enable --now فقط اولین‌بار شروع می‌شد؛ بدون restart، کد و تنظیمات جدید اعمال نمی‌شدن
 nginx -t
 systemctl enable nginx
 systemctl reload nginx || systemctl restart nginx
