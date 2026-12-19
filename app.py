@@ -14,6 +14,8 @@ ENGINES = [e.strip().lower() for e in os.environ.get("ENGINES", "google").split(
 LIBRE_URL = os.environ.get("LIBRE_URL", "http://127.0.0.1:5000").rstrip("/")
 LIBRE_KEY = os.environ.get("LIBRE_KEY", "")
 MYMEMORY_EMAIL = os.environ.get("MYMEMORY_EMAIL", "")   # با ایمیل، سهمیه‌ی روزانه ۱۰ برابر می‌شه
+# سقف تعداد ردیف‌های حافظه‌ی دائمی (برای هر جدول)؛ بعد از پر شدن، ترجمه همچنان کار می‌کند ولی چیز جدیدی ذخیره نمی‌شود
+MAX_ROWS = int(os.environ.get("MAX_ROWS", "200000"))
 
 DEFAULT_TERMS = """mirror docker git github python npm pip api server repo commit branch cache token
 framework backend frontend database debug build deploy proxy firewall""".split()
@@ -148,8 +150,8 @@ def chunk_text(text, limit):
         parts.append(cur)
     return parts
 
-def google(text, sl, tl):
-    """ترجمه با اولین موتور سالم از لیست ENGINES (نام قدیمی حفظ شده)"""
+def engine_translate(text, sl, tl):
+    """ترجمه با اولین موتور سالم از لیست ENGINES"""
     names = [n for n in ENGINES if n in ENGINE_FUNCS]
     if not names:
         raise RuntimeError("هیچ موتور معتبری در ENGINES تنظیم نشده")
@@ -171,7 +173,7 @@ def google(text, sl, tl):
     raise last
 
 def translate_chunked(text, sl, tl):
-    return google(text, sl, tl)
+    return engine_translate(text, sl, tl)
 
 def wkey(w, sl, tl): return f"{sl}>{tl}|{w.lower()}"
 def skey(s, sl, tl): return f"{sl}>{tl}|{' '.join(s.lower().split())}"
@@ -180,15 +182,31 @@ def get_entry(w, sl, tl):
     r = one("SELECT t, alt FROM words WHERE k=?", (wkey(w, sl, tl),))
     return {"t": r[0], "alt": json.loads(r[1])} if r else None
 
-def put_entry(w, sl, tl, e):
-    run("INSERT OR REPLACE INTO words VALUES (?,?,?)", (wkey(w, sl, tl), e["t"], json.dumps(e["alt"], ensure_ascii=False)))
+row_counts = {"words": one("SELECT COUNT(*) FROM words")[0],
+              "sentences": one("SELECT COUNT(*) FROM sentences")[0]}
+
+def upsert(table, key, values, force=False):
+    """درج/جایگزینی با رعایت سقف MAX_ROWS. force=True (اصلاح دستی ادمین) سقف را نادیده می‌گیرد."""
+    with dblock:
+        exists = db.execute(f"SELECT 1 FROM {table} WHERE k=?", (key,)).fetchone() is not None
+        if not exists and not force and row_counts[table] >= MAX_ROWS:
+            return False
+        marks = ",".join("?" * (len(values) + 1))
+        db.execute(f"INSERT OR REPLACE INTO {table} VALUES ({marks})", (key, *values))
+        db.commit()
+        if not exists:
+            row_counts[table] += 1
+        return True
+
+def put_entry(w, sl, tl, e, force=False):
+    return upsert("words", wkey(w, sl, tl), (e["t"], json.dumps(e["alt"], ensure_ascii=False)), force)
 
 def get_sentence(k):
     r = one("SELECT tr FROM sentences WHERE k=?", (k,))
     return r[0] if r else None
 
-def put_sentence(k, tr):
-    run("INSERT OR REPLACE INTO sentences VALUES (?,?)", (k, tr))
+def put_sentence(k, tr, force=False):
+    return upsert("sentences", k, (tr,), force)
 
 def fetch_word(w, sl, tl):
     if ENGINES and ENGINES[0] == "google" and down.get("google", 0) <= time.time():
@@ -204,7 +222,7 @@ def fetch_word(w, sl, tl):
             return {"t": t, "alt": alt[:8]}
         except Exception:
             down["google"] = time.time() + 30
-    return {"t": google(w, sl, tl), "alt": []}
+    return {"t": engine_translate(w, sl, tl), "alt": []}
 
 def tokenize(text):
     pat = re.compile(r"(?P<p>" + protect_pattern() + r")|(?P<w>" + WORD + r")|(?P<o>.)", re.I | re.S)
@@ -338,6 +356,12 @@ def allow(ip, kind, limit, window=60):
             hits.clear()
         return ok
 
+def client_ip(peer, headers):
+    """X-Real-IP فقط وقتی معتبر است که اتصال از خود سرور (Nginx) آمده باشد؛ وگرنه کلاینت می‌تواند جعلش کند"""
+    if peer in ("127.0.0.1", "::1"):
+        return headers.get("X-Real-IP") or peer
+    return peer
+
 # ---------------- سرور HTTP ----------------
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -351,7 +375,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def ip(self): return self.headers.get("X-Real-IP") or self.client_address[0]
+    def ip(self): return client_ip(self.client_address[0], self.headers)
 
     def is_admin(self):
         return bool(ADMIN_TOKEN) and hmac.compare_digest(self.headers.get("X-Admin-Token", ""), ADMIN_TOKEN)
@@ -408,7 +432,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"result": "", "alt": [], "stats": {}})
         if len(text) > MAX_CHARS or text.count("\n") > MAX_LINES:
             return self.send_json(413, {"error": f"متن بیش از حد طولانی است (حداکثر {MAX_CHARS} کاراکتر)"})
-        commit = True
+        commit = d.get("commit", True) is not False
         if not allow(self.ip(), "c" if commit else "p", 30 if commit else 120):
             return self.send_json(429, {"error": "تعداد درخواست‌ها زیاد است؛ کمی صبر کنید"})
         mode = d.get("mode", "auto")
@@ -440,9 +464,9 @@ class Handler(BaseHTTPRequestHandler):
         sl, tl = detect(src) if mode == "auto" else (("en", "fa") if mode == "en-fa" else ("fa", "en"))
         if len(src.split()) == 1:
             old = get_entry(src, sl, tl) or {"alt": []}
-            put_entry(src, sl, tl, {"t": new, "alt": old["alt"]})
+            put_entry(src, sl, tl, {"t": new, "alt": old["alt"]}, force=True)
         else:
-            put_sentence(skey(src, sl, tl), new)
+            put_sentence(skey(src, sl, tl), new, force=True)
         self.send_json(200, {"ok": True})
 
 def main():
