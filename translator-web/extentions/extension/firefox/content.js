@@ -27,6 +27,37 @@ function createPopup() {
   return popupEl;
 }
 
+
+// ساخت محتوای tooltip فقط با DOM و textContent (بدون innerHTML) تا از XSS جلوگیری شود
+function setMessage(tooltip, text, color) {
+  tooltip.textContent = '';
+  const span = document.createElement('span');
+  span.style.cssText = `color:${color};font-size:11px;`;
+  span.textContent = text;
+  tooltip.appendChild(span);
+}
+
+function setResult(tooltip, trans, fromCache, selectedText) {
+  tooltip.textContent = '';
+
+  const main = document.createElement('div');
+  main.style.cssText = 'font-weight:600; color:#38bdf8; margin-bottom:4px; font-size:13px;';
+  main.textContent = trans;
+
+  const footer = document.createElement('div');
+  footer.style.cssText = 'display:flex; justify-content:space-between; align-items:center; font-size:10px; color:#64748b; border-top:1px solid #1e293b; padding-top:4px; margin-top:6px;';
+
+  const status = document.createElement('span');
+  status.textContent = fromCache ? '⚡ از حافظه دائمی (Cache)' : '🌐 ترجمه جدید و ذخیره‌شده';
+
+  const src = document.createElement('span');
+  src.style.cssText = 'direction:ltr; opacity:0.7;';
+  src.textContent = selectedText.slice(0, 15) + '...';
+
+  footer.append(status, src);
+  tooltip.append(main, footer);
+}
+
 document.addEventListener('mouseup', (e) => {
   if (popupEl && popupEl.contains(e.target)) return;
 
@@ -46,26 +77,22 @@ document.addEventListener('mouseup', (e) => {
   tooltip.style.left = `${window.scrollX + rect.left}px`;
   tooltip.style.top = `${window.scrollY + rect.bottom + 8}px`;
   tooltip.style.display = 'block';
-  tooltip.innerHTML = '<span style="color:#94a3b8;font-size:11px;">در حال ترجمه و کش...</span>';
+  setMessage(tooltip, 'در حال ترجمه و کش...', '#94a3b8');
 
   // ارسال به پس‌زمینه برای دور زدن محدودیت‌های CORS و Mixed Content
   chrome.runtime.sendMessage({ action: 'translate', text: selectedText }, (res) => {
     if (!res || !res.success) {
-      tooltip.innerHTML = `<span style="color:#ef4444;font-size:11px;">⚠️ خطا در دریافت: ${res ? res.error : 'عدم پاسخ'}</span>`;
+      setMessage(tooltip, `⚠️ خطا در دریافت: ${res ? res.error : 'عدم پاسخ'}`, '#ef4444');
       return;
     }
 
     const data = res.data;
     const trans = data.translation || data.result || 'ترجمه‌ای یافت نشد';
-    const isCached = data.stats && data.stats.offline;
+    // از کش یعنی همه‌ی بخش‌ها از حافظه آمده و چیز جدیدی ترجمه نشده
+    const st = data.stats || {};
+    const fromCache = st.cached > 0 && !st.new && !st.offline;
 
-    tooltip.innerHTML = `
-      <div style="font-weight:600; color:#38bdf8; margin-bottom:4px; font-size:13px;">${trans}</div>
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:#64748b; border-top:1px solid #1e293b; padding-top:4px; margin-top:6px;">
-        <span>${isCached ? '⚡ از حافظه دائمی (Cache)' : '🌐 ترجمه جدید و ذخیره‌شده'}</span>
-        <span style="direction:ltr; opacity:0.7;">${selectedText.slice(0, 15)}...</span>
-      </div>
-    `;
+    setResult(tooltip, trans, fromCache, selectedText);
   });
 });
 
